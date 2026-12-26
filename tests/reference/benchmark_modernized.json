@@ -1,0 +1,146 @@
+{
+ "environment": {
+  "Cython": "3.3.2",
+  "astropy": "8.0.3",
+  "cpu_count": 4,
+  "gvar": "13.1.11",
+  "h5py": "3.16.0",
+  "lsqfit": "13.3.1",
+  "machine": "x86_64",
+  "numba": "0.68.1",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "python": "3.13.18",
+  "scipy": "1.18.1"
+ },
+ "results": {
+  "build_cube_48x48x600": {
+   "best": 5.67268475200035,
+   "items": 2304,
+   "median": 5.67268475200035,
+   "per_item": 0.0024621027569445963,
+   "repeat": 1,
+   "unit": "pixel"
+  },
+  "estimate_parameters_in_region": {
+   "best": 0.5560947149997446,
+   "items": 49,
+   "median": 0.5571635040000729,
+   "per_item": 0.011348871734688666,
+   "repeat": 2,
+   "unit": "pixel"
+  },
+  "fit_lines_in_integrated_region": {
+   "best": 0.16983031299969298,
+   "items": 1,
+   "median": 0.18084565400022257,
+   "per_item": 0.16983031299969298,
+   "repeat": 3,
+   "unit": "fit"
+  },
+  "fit_lines_in_region_sinc": {
+   "best": 7.21863547699968,
+   "items": 441,
+   "median": 9.1450177669999,
+   "per_item": 0.01636878792970449,
+   "repeat": 2,
+   "unit": "pixel"
+  },
+  "fit_lines_in_region_sinc_binning_3": {
+   "best": 3.301102366000123,
+   "items": 196,
+   "median": 4.37157686799992,
+   "per_item": 0.01684235901020471,
+   "repeat": 2,
+   "unit": "pixel"
+  },
+  "fit_lines_in_region_sincgauss": {
+   "best": 17.75012865000008,
+   "items": 441,
+   "median": 19.159886773999915,
+   "per_item": 0.04024972482993215,
+   "repeat": 2,
+   "unit": "pixel"
+  },
+  "get_spectrum_r0": {
+   "best": 0.051522601999749895,
+   "items": 1,
+   "median": 0.05292807400019228,
+   "per_item": 0.051522601999749895,
+   "repeat": 5,
+   "unit": "call"
+  },
+  "get_spectrum_r10": {
+   "best": 0.05642866200014396,
+   "items": 1,
+   "median": 0.057232647000091674,
+   "per_item": 0.05642866200014396,
+   "repeat": 5,
+   "unit": "call"
+  },
+  "prepare_fit_sinc": {
+   "best": 0.009575683000093704,
+   "items": 1,
+   "median": 0.009689775999959238,
+   "per_item": 0.009575683000093704,
+   "repeat": 7,
+   "unit": "call"
+  },
+  "prepare_fit_sincgauss": {
+   "best": 0.009504289999767934,
+   "items": 1,
+   "median": 0.009705511999982264,
+   "per_item": 0.009504289999767934,
+   "repeat": 7,
+   "unit": "call"
+  },
+  "prepared_fit_sinc_serial": {
+   "best": 0.9117158979997839,
+   "items": 32,
+   "median": 1.0384184039999127,
+   "per_item": 0.028491121812493247,
+   "repeat": 3,
+   "unit": "fit"
+  },
+  "prepared_fit_sincgauss_serial": {
+   "best": 2.8916356259996974,
+   "items": 32,
+   "median": 3.042728184000225,
+   "per_item": 0.09036361331249054,
+   "repeat": 3,
+   "unit": "fit"
+  },
+  "spectrum_fit_sinc": {
+   "best": 0.03982873799986919,
+   "items": 1,
+   "median": 0.04006754700003512,
+   "per_item": 0.03982873799986919,
+   "repeat": 7,
+   "unit": "fit"
+  },
+  "spectrum_fit_sinc_filter": {
+   "best": 0.17969157600009567,
+   "items": 1,
+   "median": 0.18050975500000277,
+   "per_item": 0.17969157600009567,
+   "repeat": 7,
+   "unit": "fit"
+  },
+  "spectrum_fit_sincgauss": {
+   "best": 0.10180048399979569,
+   "items": 1,
+   "median": 0.10203996700010975,
+   "per_item": 0.10180048399979569,
+   "repeat": 7,
+   "unit": "fit"
+  },
+  "spectrum_fit_sincgauss_2_components": {
+   "best": 0.6487059229998522,
+   "items": 1,
+   "median": 0.6517195329997776,
+   "per_item": 0.6487059229998522,
+   "repeat": 5,
+   "unit": "fit"
+  }
+ }
+}

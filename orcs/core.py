@@ -446,7 +446,7 @@ class SpectralCube(orb.cube.SpectralCube):
         return ordered_out
 
 
-    def process_by_pixel(self, func, args=list(), modules=list(), out=dict(),
+    def process_by_pixel(self, func, args=list(), modules=list(), out=None,
                          kwargs=dict(),
                          mask=None, binning=1,
                          timeout=None):
@@ -556,6 +556,17 @@ class SpectralCube(orb.cube.SpectralCube):
         job_server, ncpus = orb.utils.parallel.init_pp_server()
         
         func = marshal.dumps(func.__code__)
+
+        # A new output dict is created at each call. A dict() used as
+        # the default value of the argument would be shared by all the
+        # calls: the maps of a fit would then contain the results of
+        # the preceding one.
+        if out is None:
+            out = dict()
+
+        # args is modified below, the list passed by the caller (or
+        # the default one) must be left untouched.
+        args = list(args)
 
         binning = int(binning)
 

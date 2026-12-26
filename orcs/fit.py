@@ -784,7 +784,8 @@ class SpectralCube(orcs.core.SpectralCube):
 
 
         # get lines
-        spec = self.get_spectrum(1000, 1000) # any spectrum will do to compute autofit parameters
+        # any spectrum will do to compute autofit parameters
+        spec = self.get_spectrum(self.dimx // 2, self.dimy // 2)
         ilines, auto_params = spec.get_autofit_parameters(lines=lines, velocities=[0,] * (ncomp))
 
         logging.info(f'lines to fit: {ilines}')
