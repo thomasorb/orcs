@@ -1,3 +1,6 @@
+
+"""Version of ORCS"""
+
 import os
 import logging
 

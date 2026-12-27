@@ -15,14 +15,23 @@ fitting spectra, both a classical (frequentist) and a Bayesian
 paradigm are available.
 
 
+.. _output-maps:
+
 Outputs
 -------
 
-ORCS generates a lot of different output maps when fitting entire regions of the cube.
+ORCS generates a lot of different output maps when fitting entire regions of the cube
+(see :doc:`fit_regions`). They are written in the folder
+:file:`[ObjectName]_[Filter]/MAPS/`.
 
-File name format is:
+The file name of a map is:
 
-[ObjectName]_[Filter].LineMaps.maps.[Lambda]_[ComponentNumber].[Binning].[Parameter].fits
+:file:`[ObjectName]_[Filter].LineMaps.map.[Lambda].[Binning].[Parameter].fits`
+
+``Lambda`` is the wavelength of the line in angstroms, rounded to an integer. If several
+components are fitted, the suffixes ``_2``, ``_3``... are added for the second component, the
+third one, etc. If all the lines have the same values (e.g. the velocity when it is shared),
+only one map is written and ``Lambda`` is ``all``. ``Binning`` is e.g. ``1x1`` or ``3x3``.
 
 Parameters are:
 
@@ -32,22 +41,33 @@ Parameters are:
 * ``fwhm``: FWHM in cm-1 (must be first converted in Angstrom to compute flux in erg/cm2/s)
 * ``velocity``: Doppler velocity in km/s
 * ``sigma``: line broadening (with sincgauss model) in km/s (must first be converted in Angstrom to compute flux in erg/cm2/s)
+* ``cont_p0``, ``cont_p1``...: coefficients of the polynomial which models the continuum
+* ``chi2``, ``rchi2``, ``ks_pvalue``: quality of the fit
+
+The uncertainty of a parameter has the suffix ``-err`` (e.g. ``velocity-err``).
+
+The file :file:`[ObjectName]_[Filter].LineMaps.maps.[Binning].hdf5` contains all the maps. It can be
+opened with :py:meth:`orcs.core.LineMaps.load`.
+
+The estimates of the velocity and of the flux made by
+:py:meth:`~orcs.fit.SpectralCube.estimate_parameters_in_region` are written in the folder
+:file:`[ObjectName]_[Filter]/Estimated_[Binning]/`:
+
+:file:`[ObjectName]_[Filter].SpectralCube.estimated_[velocity|score|LineName].[ComponentIndex].fits`
 
 How flux is computed?
 ---------------------
 
 For a line of amplitude a, width :math:`\Delta\sigma` , wavenumber :math:`\sigma`
 
-* sinc model:
-.. py:function:: orb.utils.spectrum.sinc1d_flux
-  
+* sinc model (``orb.utils.spectrum.sinc1d_flux``):
+
 .. math::
 
    F = \frac{a \times \text{FWHM}}{1.20671}
 
-* sincgauss model (D is the Dawson integral):
-
-.. py:function:: orb.utils.spectrum.sincgauss1d_flux
+* sincgauss model, where D is the Dawson integral
+  (``orb.utils.spectrum.sincgauss1d_flux``):
 
 .. math::
 
@@ -62,9 +82,8 @@ For a line of amplitude a, width :math:`\Delta\sigma` , wavenumber :math:`\sigma
 Useful conversions
 ------------------
 
-* To convert the fwhm or width ( :math:`\Delta\lambda` ) to nm from cm-1:
-
-.. py:function:: orb.utils.spectrum.fwhm_cm12nm
+* To convert the fwhm or width ( :math:`\Delta\lambda` ) to nm from cm-1
+  (``orb.utils.spectrum.fwhm_cm12nm``):
 
 .. math::
    \Delta\lambda [\text{nm}] = \frac{10^7 \Delta\sigma [\text{cm}^{-1}]}{\sigma^2}
@@ -74,14 +93,13 @@ Useful conversions
 .. math::
    \Delta\sigma = \frac{\text{FWHM}}{1.20671\pi}
 
-* To convert broadening from km/s to a shift in cm-1:
-
-  .. py:function:: orb.utils.fit.vel2sigma
+* To convert broadening from km/s to a number of channels, use
+  ``orb.utils.fit.vel2sigma``. Multiply it by the size of a channel to get a width in cm-1.
 
    
 
 HDF5 Cubes formatting (levels)
----------------------
+------------------------------
 
 As ORCS results of years of development, there are different levels of
 HDF5 cube depending on the moment when the data was obtained and
@@ -97,17 +115,17 @@ should be transparent if you use orcs functions directly.
 
 * ``level 3`` (last version): new hdf5 architecture, data is stored as
   complex (keeps all the information contained in the original data),
-  unit is in counts, data data can be calibrated via the flambda
-  parameter : spectrum *= cube.params.flambda / cube.dimz /
-  cube.exposure_time, deep frame is the sum of the interferogram
+  unit is in counts, data can be calibrated via the flambda
+  parameter: ``spectrum *= cube.params.flambda / cube.dimz /
+  cube.exposure_time``, deep frame is the sum of the interferogram
   cube. Note that the calibration is done on the fly when using Orcs
   functions.
 
 * ``level 2.5``: CFHT version, similar to level3 but the internal data is
   calibrated and hard written (thus not stored in counts but in
   erg/cm2/s/A). Used calibration vector is
-  cube.params.flambda2. spectrum = spectrum_counts *
-  cube.params.flambda. With the latest version of ORCS this format
+  ``cube.params.flambda2``: ``spectrum = spectrum_counts *
+  cube.params.flambda``. With the latest version of ORCS this format
   should be transparent also. In older versions this format was not
   recognized and thus subject to incoherencies.
 
@@ -118,7 +136,7 @@ The fitting engine
 Models
 ~~~~~~
 
-ORCS ftting engine has been built to accept any number of models (even
+ORCS fitting engine has been built to accept any number of models (even
 grid models). Up to now only three models are available (and used by
 default). They all are implemented and documented in the orb.fit
 module:
@@ -198,6 +216,9 @@ contains only ``line2``) we must give one velocity per group of
 velocities in the order of their appearance in the definition
 (here ``pos_def=('1','1','2')``), i.e. ``pos_cov=(1500, 3000)``
 
+If the velocities are not known, they can be estimated automatically: see
+:doc:`fit_regions`.
+
 These examples are related to the definition of the fitting parameters:
 
 .. toctree::
@@ -233,31 +254,52 @@ percents).
 List of available lines
 -----------------------
 
+The wavelengths are in nm, in the air. They are defined in :py:class:`orb.core.Lines`.
+Some lines have two names, e.g. ``[NII]6583`` and ``[NII]6584``.
+
 ============ ================
     NAME       Air Wavelength
 ============ ================
-[OII]3726    372.603
-[OII]3729    372.882
-[NeIII]3869  386.875
-Hepsilon     397.007
-Hdelta       410.176
-Hgamma       434.047
-[OIII]4363   436.321
-Hbeta        486.133
-[OIII]4959   495.891
-[OIII]5007   500.684
-HeI5876      587.567
-[OI]6300     630.030
-[SIII]6312   631.21
-[NII]6548    654.803
-Halpha       656.280
-[NII]6583    658.341
-HeI6678      667.815
-[SII]6716    671.647
-[SII]6731    673.085
-HeI7065      706.528
-[ArIII]7136  713.578
-[OII]7120    731.965
-[OII]7130    733.016
-[ArIII]7751  775.112
+H15          371.1977
+H14          372.1945
+[OII]3726    372.6032
+[OII]3727    372.6032
+[OII]3729    372.8815
+H13          373.4375
+H12          375.0158
+H11          377.0637
+H10          379.7904
+H9           383.5391
+[NeIII]3869  386.8760
+H8           388.9056
+Hepsilon     397.0079
+H7           397.0079
+Hdelta       410.1741
+H6           410.1741
+Hgamma       434.0471
+H5           434.0471
+[OIII]4363   436.3209
+Hbeta        486.1333
+H4           486.1333
+[OIII]4959   495.8911
+[OIII]5007   500.6843
+[NII]5755    575.4590
+HeI5876      587.5670
+[FeVII]6087  608.7000
+[OI]6300     630.0304
+[SIII]6312   631.2060
+[NII]6548    654.8050
+Halpha       656.2819
+H3           656.2819
+[NII]6583    658.3450
+[NII]6584    658.3450
+HeI6678      667.8152
+[SII]6716    671.6440
+[SII]6717    671.6440
+[SII]6731    673.0816
+HeI7065      706.5215
+[ArIII]7136  713.5790
+[OII]7320    731.9920
+[OII]7330    733.0190
+[ArIII]7751  775.1110
 ============ ================

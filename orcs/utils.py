@@ -58,10 +58,18 @@ def fit_velocity_error_model(x, y, vel, vel_err, nm_laser,
 
     :param pixel_size: Pixel size in um
 
-    param binning: (Optional) Binning during computation (process is faster with
+    :param binning: (Optional) Binning during computation (process is faster with
       marginal precision loss) (default 6)
+
+    :return: A tuple (new calibration laser map, wavefront map, velocity
+      correction map in km/s, new wavelength of the calibration laser in nm).
+
+    .. note:: vel is modified in place: the 5% lowest and highest values are set to NaN.
     """
     def model(p, wf, pixel_size, orig_fit_map, x, y):
+        """Difference between the simulated calibration laser map and the original one
+        at the given positions
+        """
         # 0: mirror_distance
         # 1: theta_cx
         # 2: theta_cy
@@ -88,6 +96,7 @@ def fit_velocity_error_model(x, y, vel, vel_err, nm_laser,
         return p_all
 
     def diff(p_var, p_fix, p_ind, wf, pixel_size, orig_fit_map, x, y, dl):
+        """Residual weighted by the uncertainty, without NaNs"""
         p = get_p(p_var, p_fix, p_ind)
         dl_mod = model(p, wf, pixel_size, orig_fit_map, x, y)
 
@@ -95,6 +104,7 @@ def fit_velocity_error_model(x, y, vel, vel_err, nm_laser,
         return res[~np.isnan(res)]
 
     def print_params(params):
+        """Log the parameters of the model"""
         logging.info('    > New calibration laser map fit parameters:\n'
                + '    distance to mirror: {} cm\n'.format(
                    params[0] * 1e-4)

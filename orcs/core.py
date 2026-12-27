@@ -101,8 +101,10 @@ class SpectralCube(orb.cube.SpectralCube):
     .. seealso:: :py:class:`orb.cube.SpectralCube`
     """    
     def __init__(self, cube_path, debug=False, **kwargs):
-        """
-        :param cube_path: Path to the HDF5 cube.
+        """:param cube_path: Path to the HDF5 cube.
+
+        :param debug: (Optional) If True, debug messages are logged, also by the
+          parallel processes (default False).
 
         :param kwargs: Kwargs are :meth:`orb.cube.SpectralCube` properties.
         """
@@ -146,27 +148,28 @@ class SpectralCube(orb.cube.SpectralCube):
 
     def get_radial_velocity_correction(self, kind='heliocentric', date=None, silent=False):
         """Return heliocentric or barycentric velocity correction to apply on
-           the observed target in km/s
+        the observed target in km/s
 
         :param kind: (Optional) 'heliocentric' or 'barycentric'
           (default 'heliocentric').
 
         :param date: (Optional) Corrected date for the
           observation. Must be a string with the following format
-          YYYY-MM-DDTHH:MM:SS.S (default None).
+          YYYY-MM-DDTHH:MM:SS.S. If None the date recorded in the header of the
+          cube is used (default None).
 
-        For m/s precision the returned float should simply be
-        added. But more care must be taken if a better precision is
-        needed. Please see
-        http://docs.astropy.org/en/stable/api/astropy.coordinates.SkyCoord.html#astropy.coordinates.SkyCoord.radial_velocity_correction
-        for more informations.
+        :param silent: (Optional) If True, nothing is logged (default False).
 
-        :return: (heliocentric or barycentric) velocities.
+        :return: (heliocentric or barycentric) velocity in km/s. For m/s
+          precision the returned float should simply be added to the measured
+          velocities. But more care must be taken if a better precision is
+          needed. Please see
+          http://docs.astropy.org/en/stable/api/astropy.coordinates.SkyCoord.html#astropy.coordinates.SkyCoord.radial_velocity_correction
+          for more informations.
 
         .. seealso:: This is based on the astropy methods. See
-        http://docs.astropy.org/en/stable/coordinates/velocities.html
-        for more information on how to use the returned quantities.
-
+          http://docs.astropy.org/en/stable/coordinates/velocities.html
+          for more information on how to use the returned quantities.
         """
         kinds = ['heliocentric', 'barycentric']
         if kind not in kinds: raise ValueError('kind must be in {}'.format(kinds))
@@ -207,6 +210,13 @@ class SpectralCube(orb.cube.SpectralCube):
         """Wrapper around the extract_spectrum_from_region method to apply
         flux calibration by default when extracting spectra (the real
         data is in counts) when cube is flux calibrated.
+
+        :param args: Arguments of
+          :py:meth:`orb.cube.SpectralCube.get_spectrum_from_region`
+        :param kwargs: Keyword arguments of the same method
+
+        :return: An :py:class:`orb.fft.RealSpectrum` instance, in erg/cm^2/s/A
+          if the cube is flux calibrated (level >= 3) and in counts otherwise.
         """
         spec = super().get_spectrum_from_region(
             *args, **kwargs)
@@ -220,6 +230,16 @@ class SpectralCube(orb.cube.SpectralCube):
     def _extract_wrapper(self, f, args, kwargs):
         """General wrapper around get_spectrum* methods for backward
         compatibility
+
+        :param f: Method used to extract the spectrum
+
+        :param args: Tuple of the arguments of f
+
+        :param kwargs: Dict of the keyword arguments of f. The keyword
+          subtract_spectrum may be added: it must be a vector of the same size as
+          the extracted spectrum.
+
+        :return: axis, spectrum (two numpy.ndarray)
         """
         subtract_spectrum = None
         if 'subtract_spectrum' in kwargs:
@@ -291,9 +311,9 @@ class SpectralCube(orb.cube.SpectralCube):
         """Return a. orb.fft.RealSpectrum extracted at x, y and integrated
         over a circular annulus of min radius rmin and max radius rmax.
 
-        :param x: x position 
-        
-        :param y: y position 
+        :param x: x position
+
+        :param y: y position
 
         :param rmin: rmin of the annulus
 
@@ -306,11 +326,14 @@ class SpectralCube(orb.cube.SpectralCube):
 
         :param mean_flux: If True, the mean spectrum (ie per pixel
           flux) is returned.
+
+        :return: axis, spectrum
         """
         return self._extract_wrapper(self.get_spectrum_in_annulus, args, kwargs)
     
     def extract_integrated_spectrum(self, *args, **kwargs):
-        """
+        """Return a spectrum integrated over a region.
+
         :param region: A ds9-like region file or a list of pixels
           having the same format as the list returned by np.nonzero(),
           i.e. (x_positions_1d_array, y_positions_1d_array).
@@ -323,6 +346,11 @@ class SpectralCube(orb.cube.SpectralCube):
         :param mean_flux: If True, the mean spectrum (ie per pixel
           flux) is returned.
 
+        :param subtract_spectrum: Subtract given spectrum. Must be a
+          vector of the same size as the extracted spectrum.
+
+        :return: axis, spectrum
+
         .. note:: the region must not have a size greater than 400x400
           pixels. If you really need a larger region, you can split
           you region into smaller ones and combines the resulting
@@ -334,12 +362,33 @@ class SpectralCube(orb.cube.SpectralCube):
     def process_by_region(self, func, regions, subtract, args=list(), modules=list(),
                           depfuncs=list()):
 
-        """Parallelize a function applied to a list of integrated
+        r"""Parallelize a function applied to a list of integrated
         regions extracted from the spectral cube.
 
-        the function must be defined as func(spectrum_bundle, *args)
+        :param func: Function to apply. It must be defined as
+          func(spectrum_bundle, \*args). The bundle can be converted to a spectrum
+          with orb.fft.RealSpectrum(spectrum_bundle).
 
-        theta_orig is the mean original incident angle in the integrated region.
+        :param regions: List of regions (see
+          :py:meth:`~orb.cube.SpectralCube.get_spectrum_from_region`).
+
+        :param subtract: Spectrum to subtract, or None.
+
+        :param args: (Optional) List of the other arguments of func (default
+          list()).
+
+        :param modules: (Optional) Modules to import to run the function (default
+          list()).
+
+        :param depfuncs: (Optional) Not used.
+
+        :return: A list of tuples (result of func, spectrum), in the order of the
+          regions.
+
+        .. warning:: The subtracted spectrum has currently no effect (the
+          result of the subtraction is not used) and the returned spectrum is the
+          last extracted one when the job ends: it may not be the one of the
+          region. Do not rely on it if there is more than one region.
         """
         job_server, ncpus = orb.utils.parallel.init_pp_server()
         
@@ -355,6 +404,8 @@ class SpectralCube(orb.cube.SpectralCube):
             while_loop_start = time.time()
 
             # submit jobs
+            # # there are never more submitted jobs than processes, so that only a few
+            # # spectra are kept in memory
             while len(jobs) < ncpus and len(all_jobs) > 0:
                 timer = dict()
                 timer['job_submit_start'] = time.time()
@@ -431,42 +482,46 @@ class SpectralCube(orb.cube.SpectralCube):
                          kwargs=dict(),
                          mask=None, binning=1,
                          timeout=None):
-        """Parallelize a function taking binned spectra of the cube as
+        r"""Parallelize a function taking binned spectra of the cube as
         an input. All pixels are gone through unless a mask is passed
         which indicates the pixels that must be processed. The typical
         results returned are maps.
 
         :param func: The parallelized function. Must be func(spectrum,
-          *args, kwargs_dict) which returns a dict of floating values
+          \*args, kwargs_dict) which returns a dict of floating values
           (e.g. {a:1.9, b:5.6, ...}) or a 1d array of floats. If it
-          returns a dict out must be set to dict(), its default
-          value. If a 1d array of size N is returned, the out param must
-          be set to a 3d array of shape (cube.dimx, cube.dimy, N). If
-          supplied, kwargs are passed to the function as the last
-          argument in a dict object.  Note also that velocity will not
-          be corrected on the fly at data extraction so that the called
-          function must handle it.
+          returns a dict out must be left to its default value. If a 1d array of
+          size N is returned, the out param must be set to a 3d array of shape
+          (cube.dimx, cube.dimy, N). Note also that velocity will not be
+          corrected on the fly at data extraction so that the called function must
+          handle it.
 
-        :param args: List of arguments passed to the
-          function. arguments can be a function in which case the
-          function must be f(x,y), x and y being the pixel
-          coordinates. Note that x and y can also be lists of
-          coordinates in which case the function must return a list of
-          data.
+        :param args: (Optional) List of arguments passed to the function. An
+          argument can be a function, in which case it must be f(x,y), x and y
+          being lists of (binned) pixel coordinates: it must return a list of data.
 
-        :param modules: Modules to import to run the function.
+        :param modules: (Optional) Modules to import to run the function.
 
-        :param out: depends on the returned values of func. See param
-          func.
+        :param out: (Optional) Array in which the results are written. If None, a
+          dict of maps is created (default None).
 
-        :param kwargs: kwargs of the function func. If supplied,
-          kwargs are passed to the function as the last argument in a
-          dict object.
+        :param kwargs: (Optional) Keyword arguments of func. They are all passed
+          as one dict, which is always the last argument of func.
 
-        :param mask: a 2d array of bool. Ones giving the pixels on
-          which the function must be applied.
+        :param mask: (Optional) a 2d array of bool. Ones giving the pixels on
+          which the function must be applied (default None, all the pixels).
 
-        :param binning: On-the-fly data binning.
+        :param binning: (Optional) On-the-fly data binning. The binned spectra are
+          sums: the mean of the pixels is multiplied by the number of pixels
+          (default 1).
+
+        :param timeout: (Optional) Max processing time per pixel in s. The rows
+          which take more time than this are abandoned, their pixels being left to
+          NaN. The whole process is stopped after timeout * number of pixels
+          (default None, i.e. no limit).
+
+        :return: The array out or a dict of maps. The maps have the binned shape
+          and are set to NaN where the function has not been applied.
 
         .. note:: Any argument with a shape equal to the x,y shape of
           the cube (or the binned x,y shape) will be mapped, i.e., the
@@ -475,6 +530,10 @@ class SpectralCube(orb.cube.SpectralCube):
           spectrum. (works also for 3d shaped arguments, the 3rd
           dimension can have any size)
 
+        .. note:: Only the code of the function is sent to the processes: it
+          cannot use the variables of the scope where it is defined, and the
+          modules must be imported in the function or given with the option
+          modules.
         """
 
         def process_in_row(*args):
@@ -552,6 +611,9 @@ class SpectralCube(orb.cube.SpectralCube):
             int(binning)).shape
 
         def isbinned(_data):
+            """Return True if the first two dimensions are the binned ones and False if
+            they are those of the cube.
+            """
             if (_data.shape[0] == self.dimx
                 and _data.shape[1] == self.dimy):
                 return False
@@ -650,6 +712,7 @@ class SpectralCube(orb.cube.SpectralCube):
         process_start_time = time.time()
 
         def check_timesup():
+            """Return True if the whole process must be stopped"""
             if timeout is not None:
                 if time.time() - process_start_time > timeout * float(total_number_of_pixels):
                     logging.warning('process time reached timeout * number of binned pixels = {}*{} s'.format(timeout, total_number_of_pixels))
@@ -928,6 +991,7 @@ class LineMaps(orb.core.Tools):
             self.data[iparam] = np.copy(base_array)
 
     def __del__(self):
+        """Close the HDF5 file"""
         try:
             self.data.close()
         except Exception as e:
@@ -936,6 +1000,15 @@ class LineMaps(orb.core.Tools):
             
     @classmethod
     def load(cls, path):
+        """Load the maps from an HDF5 file (class method).
+
+        :param path: Path to a file written with :py:meth:`~LineMaps.save`
+
+        :return: A LineMaps instance
+
+        .. note:: The binning recorded in the file is used to compute the unbinned
+          shape. The WCS header and the prefix of the data are not restored.
+        """
         data = dict()
         with orb.utils.io.open_hdf5(path, 'r') as f:
             
@@ -1035,6 +1108,8 @@ class LineMaps(orb.core.Tools):
 
         :param y_range: (Optional) Data range along Y axis (default
           None)
+
+        :return: Array of shape (dimx, dimy, number of lines)
         """
 
         if x_range is None:
@@ -1054,7 +1129,13 @@ class LineMaps(orb.core.Tools):
         
                 
     def write_maps(self):
-        """Write all maps to disk in fits format."""
+        """Write all maps to disk in fits format.
+
+        One frame is written by line and by parameter, or only one by parameter if
+        the values are the same for all the lines. If the file already exists, the
+        new valid (non NaN) values are written over the old ones: regions fitted one
+        after the other are thus merged in the same maps.
+        """
 
         for param in self.lineparams:
 
@@ -1111,12 +1192,14 @@ class LineMaps(orb.core.Tools):
                 if same_param: break
 
     def get_spectrum(self, cube, x, y, fmodel='sinc'):
-        """
-        Reconstruct the fitted vector from the mapped parameters.
+        """Reconstruct the fitted vector from the mapped parameters.
+
         :param cube: a SpectralCube instance
         :param x: x position in pixels (unbinned)
         :param y: y position in pixels (unbinned)
         :param fmodel: line model
+
+        :return: An :py:class:`orb.fft.Spectrum` instance (model of the lines and continuum)
         """
         x = int(x)
         y = int(y)
