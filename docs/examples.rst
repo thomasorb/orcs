@@ -3,6 +3,9 @@
 Examples
 ========
 
+A short description of the recommended method to fit a region, with code which can be run on
+simulated data, is given in :doc:`fit_regions`.
+
 You can try the examples with your own data cube, but you can also
 download the exact same cubes I used here.
 
@@ -45,7 +48,7 @@ Here are more advanced examples that show step-by-step the differences
 between a classical fit and a Bayesian fit on a model spectrum. You
 will thus first learn how to model a spectrum and then fit a model
 spectrum with one line, two resolved lines and two unresolved lines:
-this is when the bayesian fitting algorithm becomes intersting ;)
+this is when the bayesian fitting algorithm becomes interesting ;)
 
 .. toctree::
    :maxdepth: 1
@@ -78,7 +81,9 @@ These examples show advanced fitting procedures.
    :maxdepth: 1
 
    script_example_constaining_line_ratios.ipynb
-   fitting_notes.ipynb   
+   notebooks/multi fit.ipynb
+   notebooks/noise.ipynb
+   fitting_notes.ipynb
 
 Other Tools
 -----------
@@ -91,4 +96,6 @@ Other Tools
    script_example_clean.ipynb
    script_example_recipes.ipynb
    script_example_apodization.ipynb
-   
+   script_example_multiplex_disadvantage.ipynb
+   notebooks/3d visualisation.ipynb
+

@@ -1,0 +1,12 @@
+# Libraries needed to build the documentation of ORCS. ORB is not needed:
+# it is replaced by a mock object (see docs/conf.py).
+sphinx
+sphinx_rtd_theme
+nbsphinx
+ipython
+numpy
+scipy
+pandas
+astropy
+bottleneck
+gvar

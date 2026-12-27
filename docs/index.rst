@@ -12,8 +12,6 @@ ORCS Documentation
    :width: 35%
    :align: center
 
-.. topic:: Welcome to ORCS documentation !
-
 .. contents::
 
 
@@ -26,6 +24,9 @@ Features
 * extract integrated spectra
   
 * fit the sinc emission lines
+
+* estimate automatically the velocity and the flux of the emission lines in a whole
+  cube, even with several components along the line of sight
   
 * recalibrate your data in wavelength, astrometry and flux
   
@@ -36,15 +37,21 @@ Features
 **Examples** in Jupyter format can be found in :ref:`examples`.
    
 .. warning:: ORCS is always in fast development. You might see bugs or
- strange behaviours ! You might also want desperatly to have new
- features. In all cases please send an email:
- thomas.martin.1@ulaval.ca
+   strange behaviours ! You might also want desperately to have new
+   features. In all cases please send an email:
+   thomas.martin.1@ulaval.ca
 
 
 
  
 Publications
 ------------
+
+* Martin, Drissen, Prunet (2021). Data reduction and calibration accuracy of the imaging Fourier transform spectrometer SITELLE. MNRAS
+  https://doi.org/10.1093/mnras/stab1656
+
+* Martin, Milisavljevic, Drissen (2021). 3D mapping of the Crab Nebula with SITELLE - I. Deconvolution and kinematic reconstruction. MNRAS
+  https://doi.org/10.1093/mnras/staa4046
 
 * Martin, Drissen, Melchior (2017). A SITELLE view of M31's central region - I: Calibrations and radial velocity catalogue of nearly 800 emission-line point-like sources. MNRAS (accepted)
   http://adsabs.harvard.edu/abs/2017arXiv170701366M
@@ -75,6 +82,7 @@ Quick Start
    :maxdepth: 1
 
    introduction
+   fit_regions
    examples
 
 Documentation

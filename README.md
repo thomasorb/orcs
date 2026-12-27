@@ -9,7 +9,7 @@
   
 * fit the sinc emission lines
 
-* get a fast and robust estimation fo the velocity and fluxes of all the emission lines in you cube (even for multiple components, see [our paper](https://doi.org/10.1093/mnras/staa4046)).
+* get a fast and robust estimate of the velocity and fluxes of all the emission lines in your cube (even for multiple components, see [our paper](https://doi.org/10.1093/mnras/staa4046)).
   
 * recalibrate your data in wavelength, astrometry and flux
 
@@ -21,7 +21,7 @@ https://orcs.readthedocs.io/en/latest/examples.html
     
    
 **Warning:** ORCS is always in fast development. You might see bugs or
- strange behaviours ! You might also want desperatly to have new
+ strange behaviours ! You might also want desperately to have new
  features. In all cases please send an email: thomas dot martin dot 1 at ulaval dot ca
 
 ## Documentation
@@ -29,6 +29,13 @@ https://orcs.readthedocs.io/en/latest/examples.html
 You can find the up-to-date documentation here:
 
 https://orcs.readthedocs.io/en/latest/index.html
+
+The best place to start is [getting_started.ipynb](docs/getting_started.ipynb), then the page which describes [how to fit a region](docs/fit_regions.rst). To build the documentation from the sources, install [pandoc](https://pandoc.org) then:
+
+```bash
+pip install -r docs/requirements-docs.txt
+sphinx-build docs docs/_build/html
+```
 
 
 ## Installation
@@ -63,7 +70,7 @@ git clone https://github.com/thomasorb/orcs.git
 in the downloaded folder
 ```bash
 conda activate orb3 # you don't need to do it if you are already in the orb3 environment
-cd path/to/orcs-stable
+cd path/to/orcs-stable/orcs
 python setup.py install
 ```
 
@@ -77,9 +84,9 @@ python -c 'import orcs.core'
 
 ### Check the version of the packages
 
-- [Here](docs/orb3-ver.txt) is a list of all the versions of the packages on a working installation ([docs/orbs3-ver.txt](docs/orb3-ver.txt)). Higher versions generally work but not in some cases.
+- [Here](docs/orb3-ver.txt) is a list of all the versions of the packages on a working installation ([docs/orb3-ver.txt](docs/orb3-ver.txt)). Higher versions generally work but not in some cases.
 
-- [Here](docs/orb3-env.txt) is an environment file that can be used directly with conda to install the correct versions of the packages ([docs/orbs3-env.txt](docs/orb3-env.txt)). 
+- [Here](docs/orb3-env.txt) is an environment file that can be used directly with conda to install the correct versions of the packages ([docs/orb3-env.txt](docs/orb3-env.txt)). 
 
 ## Publications
 
@@ -98,7 +105,7 @@ python -c 'import orcs.core'
 
 ## Tests
 
-The folder `tests` contains a test suite run on small synthetic data built with ORB. The numerical results are checked against reference values stored in `tests/reference`:
+The folder `tests` contains a test suite run on small synthetic data built with ORB. The numerical results are checked against reference values stored in `tests/reference`, and the code of the page [docs/fit_regions.rst](docs/fit_regions.rst) is run:
 
 ```bash
 pip install pytest

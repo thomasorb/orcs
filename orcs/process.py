@@ -143,11 +143,11 @@ class SpectralCube(fit.SpectralCube):
         to return a map of the velocity zero point that can be
         subtracted to the returned velocity map of the cube fit.
 
-        :param mean_sky_vel: (Optional) Mean sky velocity (in km/s).
+        :param mean_sky_vel: Mean sky velocity (in km/s).
 
         :param div_nb: (Optional) Number of division on one axis of
           the rectangular grid. The total number of points is div_nb^2
-          (default 15).
+          (default 20).
 
         :param plot: (Optional) If True, output plots are shown
           (default True).
@@ -167,6 +167,16 @@ class SpectralCube(fit.SpectralCube):
         :param threshold: (Optional) If not None, this threshold on
           the velocity uncertainty is used in place of an automatic
           threshold.
+
+        :param sky_lines: (Optional) List of the sky lines to fit. If None the
+          sky lines of the filter are used (default None).
+
+        :param signal_range: (Optional) Tuple (min, max) of the fitted range in
+          the unit of the spectrum (default None).
+
+        .. note:: The velocity map, the new calibration laser map and the
+          wavefront map are written to the disk. The first one can then be used
+          with :py:meth:`orb.cube.SpectralCube.correct_wavelength`.
         """
         BINNING = 6
 
@@ -421,9 +431,13 @@ class SpectralCube(fit.SpectralCube):
         :param fast: (Optional) Fast detection algorithm (with FFT
           convolution). Borders of the frame are wrong but process is
           much faster (default True).
+
+        .. note:: Two frames are written to the disk: the maximum along the
+          spectral axis of the filtered cube, and the channel of this maximum.
         """
 
         def filter_frame(_frame, fast):
+            """Mean in a small box minus the background around it"""
             BOX_SIZE = 3 # must be odd
             BACK_COEFF = 9 # must be odd
             
@@ -535,35 +549,46 @@ class SpectralCube(fit.SpectralCube):
     def register(self, distortion_map_path=None):
         """Make a new registration of the cube.
 
-        :param distortion_map: A path to a FITS image containing an
-          SIP distortion model. It can be a registered image of a
-          calibration field containing a lot of stars and taken during
-          the same run as the science cube.
+        .. warning:: Outdated: this method always raises a NotImplementedError. The
+          registration is done by ORBS.
+
+        :param distortion_map_path: Not used.
         """
         raise NotImplementedError('outdated...')
 
 
     def get_emission_map(self, region, binning=1, subtract_spectrum=None):
-        """
-        Return maps of emission and background flux in a given region.
+        """Return maps of emission and background flux in a given region.
+
+        The background is estimated in the filter band with a polynomial of
+        degree 3 fitted iteratively on the channels which are not dominated by
+        emission lines. The rest is the emission.
 
         :param region: Region of interest. Multiple regions can be used to
           define the fitted region. Can be a path to a ds9 file, a
-          string defining the region in ds9 format or a boolean map
+          string defining the region in ds9 format or a map of booleans
           (i.e. a mask) of the same dimension as the cube field of
-          view where 1s stand for pixels that should be fitted. If a
+          view where True stands for pixels that should be fitted. If a
           ds9 file, multiple regions can be used to define the fitted
           region. They do not need to be contiguous.
 
-        :param binning: Binning of the spectra.
+        :param binning: (Optional) Binning of the spectra (default 1).
 
         :param subtract_spectrum: (Optional) Remove the given spectrum
           from the extracted spectrum before estimating the emission.
           Useful to remove sky spectrum. Both spectra must
-          have the same size.
+          have the same size (default None).
+
+        :return: An array of shape (binned dimx, binned dimy, 2): emission and
+          background. They are sums of the channels in the filter band, in the unit
+          of the spectra (they are not multiplied by the width of a channel).
+
+        .. note:: Both maps are also written to the disk, unbinned (each value is
+          repeated).
         """
         def get_emission_in_pixel(spectrum, filter_range_pix, binning, 
                                   subtract_spectrum, flambda, mapped_kwargs):
+            """Return the sums of the emission and of the background of one spectrum"""
 
             SNR_COEFF = 3
 
@@ -575,6 +600,7 @@ class SpectralCube(fit.SpectralCube):
 
             xmin, xmax = filter_range_pix.astype(int)
 
+            # # the noise is measured outside of the filter band
             threshold = orb.utils.stats.unbiased_std(
                 np.concatenate([spectrum[10:xmin-int(spectrum.size*0.1)],
                                 spectrum[xmax+int(spectrum.size*0.1):-10]])) * SNR_COEFF
@@ -584,6 +610,7 @@ class SpectralCube(fit.SpectralCube):
             background = np.copy(spectrum.real)
             x = np.arange(background.size)
             ok = np.ones_like(x, dtype=bool)
+            # # channels above the threshold are rejected at each iteration
             for i in range(4):
                 c = np.polyfit(x[ok], background[ok], 3)
                 ifit = np.polyval(c, x)

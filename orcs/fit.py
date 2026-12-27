@@ -77,7 +77,16 @@ class SpectralCube(orcs.core.SpectralCube):
                 + os.sep + basename + "integrated_spectrum_{}.hdf5".format(region_name))
 
     def _get_estimated_frame_path(self, param, binning, comp):
-        """Return path to the estimated parameter frame"""
+        """Return path to the estimated parameter frame (see
+        :py:meth:`~SpectralCube.estimate_parameters_in_region`).
+
+        :param param: Name of the parameter: 'velocity', 'score' or the name (or the
+          wavenumber) of a line for its flux.
+
+        :param binning: Binning of the estimate
+
+        :param comp: Index of the component (starts at 0)
+        """
         param = str(param).replace('[','').replace(']','')
         dirname = os.path.dirname(self._data_path_hdr)
         basename = os.path.basename(self._data_path_hdr)
@@ -93,14 +102,23 @@ class SpectralCube(orcs.core.SpectralCube):
                                verbose=True,
                                max_iter=None,
                                **kwargs):
-        """
-        Fit integrated spectra and their emission lines parameters.
+        """Fit integrated spectra and their emission lines parameters.
 
         :param regions_file_path: Path to a ds9 reg file giving the
           positions of the regions. Each region is considered as a
           different region.
 
-        :param subtract: Spectrum to subtract (must be a spline)
+        :param lines: Emission lines to fit (names, or wavenumbers in cm-1 if the
+          cube is in wavenumber, wavelengths in nm otherwise).
+
+        :param fmodel: (Optional) Line model (default 'sinc').
+
+        :param nofilter: (Optional) If True, Filter model is not added
+          and the fit is made with a single range set to the filter
+          bandpass (default True).
+
+        :param subtract_spectrum: (Optional) Spectrum to subtract. Has no effect,
+          see :py:meth:`~orcs.core.SpectralCube.process_by_region` (default None).
 
         :param plot: (Optional) If True, plot each intergrated spectrum along
           with the its fit (default True).
@@ -110,9 +128,20 @@ class SpectralCube(orcs.core.SpectralCube):
 
         :param max_iter: (Optional) Maximum number of iterations
           (default None)
+
+        :param kwargs: Keyword arguments of
+          :py:meth:`orb.fft.Spectrum.prepare_fit` (e.g. pos_cov, sigma_def).
+
+        :return: A list with one dict of parameters by region and by line: all the
+          lines of the first region, then those of the second one etc. The dicts are
+          empty if the fit failed.
+
+        .. note:: The integrated spectra and the results of the fits are also
+          written to the disk.
         """
         def _fit_lines(spectrum_bundle, inputparams, kwargs,
                        max_iter, debug):
+            """Fit one integrated spectrum with the prepared parameters"""
             import orb.fft
             spectrum = orb.fft.RealSpectrum(spectrum_bundle)
             fit = spectrum.prepared_fit(inputparams, max_iter=max_iter, **kwargs)
@@ -237,6 +266,19 @@ class SpectralCube(orcs.core.SpectralCube):
 
 
     def _fit_wrapper(self, f, args, kwargs):
+        """Extract a spectrum and fit it. General wrapper around get_spectrum*
+        methods.
+
+        :param f: Method used to extract the spectrum
+
+        :param args: Tuple of the arguments of f, followed by the lines to fit
+
+        :param kwargs: Dict of the keyword arguments of
+          :py:meth:`orb.fft.Spectrum.fit`. The keywords subtract_spectrum and
+          mean_flux are used for the extraction.
+
+        :return: A tuple (axis, spectrum, fit results)
+        """
         lines = args[-1]
         
         subtract_spectrum = None
@@ -291,11 +333,11 @@ class SpectralCube(orcs.core.SpectralCube):
           is the mean flux of the extracted region (default False).
 
         :param kwargs: Keyword arguments of the function
-          :py:meth:`~SpectralCube._fit_lines_in_spectrum`.
+          :py:meth:`orb.fft.Spectrum.fit`.
 
         :returns: a tuple (axis, spectrum, fit_dict). fit_dict is a
           dictionary containing the fit results (same output as
-          :py:meth:`orb.fit.fit_lines_in_spectrum`)
+          :py:func:`orb.fit.fit_lines_in_spectrum`)
         """
         return self._fit_wrapper(self.get_spectrum, args, kwargs)
 
@@ -328,11 +370,11 @@ class SpectralCube(orcs.core.SpectralCube):
           is the mean flux of the extracted region (default False).
 
         :param kwargs: Keyword arguments of the function
-          :py:meth:`orb.fit.fit_lines_in_spectrum`.
+          :py:func:`orb.fit.fit_lines_in_spectrum`.
 
         :returns: a tuple (axis, spectrum, fit_dict). fit_dict is a
           dictionary containing the fit results (same output as
-          :py:meth:`orb.fit.fit_lines_in_spectrum`)
+          :py:func:`orb.fit.fit_lines_in_spectrum`)
         """
         return self._fit_wrapper(self.get_spectrum_bin, args, kwargs)
 
@@ -366,11 +408,11 @@ class SpectralCube(orcs.core.SpectralCube):
           is the mean flux of the extracted region (default False).
 
         :param kwargs: Keyword arguments of the function
-          :py:meth:`~SpectralCube._fit_lines_in_spectrum`.
+          :py:meth:`orb.fft.Spectrum.fit`.
 
         :returns: a tuple (axis, spectrum, fit_dict). fit_dict is a
           dictionary containing the fit results (same output as
-          :py:meth:`~SpectralCube._fit_lines_in_spectrum`)
+          :py:meth:`orb.fft.Spectrum.fit`)
         """
         return self._fit_wrapper(self.get_spectrum_from_region, args, kwargs)
 
@@ -382,7 +424,6 @@ class SpectralCube(orcs.core.SpectralCube):
         containing the fitted paramaters are written. Note that the
         pixels can be binned.
 
-
         :param region: Region to fit. Can be a path to a ds9 file, a
           string defining the region in ds9 format or a boolean map
           (i.e. a mask) of the same dimension as the cube field of
@@ -393,6 +434,8 @@ class SpectralCube(orcs.core.SpectralCube):
         :param lines: Emission lines to fit (must be in cm-1 if the
           cube is in wavenumber. must be in nm otherwise).
 
+        :param fmodel: (Optional) Line model: 'sinc', 'gaussian' or 'sincgauss'
+          (default 'sinc').
 
         :param binning: Binning of the extracted spectra.
 
@@ -410,11 +453,15 @@ class SpectralCube(orcs.core.SpectralCube):
         :param max_iter: (Optional) Maximum number of iterations
           (default None)
 
-        :timeout: (Optional) max processing time per pixel. If reached, the given
-          pixel is passed (default None).
+        :param force_positive_flux: (Optional) If True, the flux of the lines is
+          forced to be positive (default True).
+
+        :param timeout: (Optional) max processing time per pixel in s. If a row
+          takes more time than this it is abandoned (default None).
 
         :param kwargs: Keyword arguments of the function
-          :py:meth:`~SpectralCube._fit_lines_in_spectrum`.
+          :py:meth:`orb.fft.Spectrum.prepare_fit` (e.g. pos_def, pos_cov,
+          sigma_def, sigma_guess).
 
         .. note:: You can pass the fitting parameters (e.g. pos_cov,
           sigma_cov etc.) as maps (a 2d numpy.ndarray instance or a
@@ -423,6 +470,9 @@ class SpectralCube(orcs.core.SpectralCube):
           errors. This mode is best used once the velocity parameter
           has been estimated with estimate_parameters_in_region().
 
+        :return: An :py:class:`orcs.core.LineMaps` instance. The maps are also
+          written to the disk: one HDF5 file with all the maps, and one FITS
+          file by parameter and by line.
         """
         def fit_lines_in_pixel(spectrum, spectrum_bundle, inputparams, 
                                calib_coeff_ij, calib_coeff_orig_ij,
@@ -430,6 +480,9 @@ class SpectralCube(orcs.core.SpectralCube):
                                force_positive_flux,                               
                                subtract_spectrum,
                                binning, flambda, mapped_kwargs):
+            """Fit one spectrum with the prepared parameters. Return a dict with the value
+            of all the mapped parameters, which are None if the fit failed.
+            """
 
             import orb.utils.spectrum
             import orb.fft
@@ -464,6 +517,8 @@ class SpectralCube(orcs.core.SpectralCube):
             if debug:
                 logging.debug('passed mapped kwargs: {}'.format(mapped_kwargs))
 
+            # # mapped parameters are named [parameter]_[index of the map]: they are
+            # # regrouped in one list by parameter
             fmapped_kwargs = dict()
             while len(mapped_kwargs) > 0:
                 if debug:
@@ -562,6 +617,8 @@ class SpectralCube(orcs.core.SpectralCube):
                 rkey = key[:-len('_map')]
                 if rkey in list(kwargs.keys()):
                     raise KeyError('a mapped value has already been defined with {}. Please remove {}.'.format(key, rkey))
+                # # more than one map can be given if the parameter has one value by
+                # # velocity component
                 vmaps = kwargs.pop(key)
                 if not isinstance(vmaps, tuple) and not isinstance(vmaps, list):
                     vmaps = list([vmaps])
@@ -642,6 +699,8 @@ class SpectralCube(orcs.core.SpectralCube):
                 np.ones((self.dimx, self.dimy), dtype=float), binning) * binning**2.
 
         preparation_spectrum = self.get_spectrum(self.dimx/2, self.dimy/2, 3)
+        # # the parameters of the fit are computed only once, on any spectrum of the
+        # # cube. They are then sent to all the processes.
         inputparams, kwargs = preparation_spectrum.prepare_fit(
             lines, fmodel=fmodel, nofilter=nofilter, **kwargs)
         spectrum_bundle = preparation_spectrum.to_bundle()
@@ -683,38 +742,65 @@ class SpectralCube(orcs.core.SpectralCube):
                                           force_positive_flux=True,
                                           timeout=None, **kwargs):
         """Fit the lines in a region given the velocity estimates
-        computed with estimate_velocity_in_region(). All common
-        fitting parameters are automatically set but they can also be
+        computed with :py:meth:`~SpectralCube.estimate_parameters_in_region`. All
+        common fitting parameters are automatically set but they can also be
         set by the user using the same arguments as
-        fit_lines_in_region().
+        :py:meth:`~SpectralCube.fit_lines_in_region`.
 
-        :param: ncomp, the number of components to fit. Only the
-          pixels with this exact number of components will be
-          fitted. If the velocity estimate was made with more than one
+        :param ncomp: Number of components to fit. The pixels where at least this
+          number of components has been detected are fitted, with exactly ncomp
+          components. If the velocity estimate was made with more than one
           component, the user must run this method for every number of
           detected components (see example in the documentation for a
           script which does the entire fit automatically for a large
           number of components).
 
-        :param lines: Set the lines to fit (for one velocity
+        :param lines: (Optional) Set the lines to fit (for one velocity
           component). If None, common emission lines in the filter are
-          automatically choosen.
+          automatically choosen (default None).
 
-        :param folder: Path to the folder containing the
+        :param folder: (Optional) Path to the folder containing the
           estimate_velocity maps if they are in a different folder
-          than the default one.
+          than the default one (default None).
 
-        :param mask: Additional mask to apply on the fitted
+        :param mask: (Optional) Additional mask to apply on the fitted
           region. Useful to fit only on a small part of the cube if
           the estimate was done on a much larger area. Can be a path
           to a ds9 file, a string defining the region in ds9 format or
           a boolean map (i.e. a mask) of the same dimension as the
           cube field of view where 1s stand for pixels that should be
           fitted. If a ds9 file, multiple regions can be used to
-          define the fitted region. They do not need to be contiguous.
+          define the fitted region. They do not need to be contiguous (default
+          None).
 
-        .. note:: Other parameters are the same as in
-          fit_lines_in_region().
+        :param fmodel: (Optional) Line model (default 'sinc').
+
+        :param binning: (Optional) Binning of the fitted spectra. It must be the
+          binning used for the estimate, because it is part of the path to the maps
+          (default 1).
+
+        :param nofilter: (Optional) If True, Filter model is not added
+          (default True).
+
+        :param subtract_spectrum: (Optional) Spectrum to subtract before the fit
+          (default None).
+
+        :param max_iter: (Optional) Maximum number of iterations (default None).
+
+        :param force_positive_flux: (Optional) If True, the flux of the lines is
+          forced to be positive (default True).
+
+        :param timeout: (Optional) max processing time per pixel in s (default
+          None).
+
+        :param kwargs: Other parameters of
+          :py:meth:`~SpectralCube.fit_lines_in_region`. They replace those which are
+          automatically set.
+
+        .. note:: Nothing is returned. The maps are written to the disk by
+          :py:meth:`~SpectralCube.fit_lines_in_region`. As the maps are merged with
+          the existing ones, the results obtained with a small number of
+          components are replaced by the following fit if ncomp is increased.
         """
 
         if mask is None:
@@ -820,32 +906,63 @@ class SpectralCube(orcs.core.SpectralCube):
         cube. Multiple components (same set of emission lines,
         different velocities) can be detected
 
-        :param lines: Emission lines to fit (must be in cm-1 if the
-          cube is in wavenumber. must be in nm otherwise).
-
         :param region: Region to fit. Multiple regions can be used to
           define the fitted region. Can be a path to a ds9 file, a
-          string defining the region in ds9 format or a boolean map
+          string defining the region in ds9 format or a map of booleans
           (i.e. a mask) of the same dimension as the cube field of
-          view where 1s stand for pixels that should be fitted. If a
+          view where True stands for pixels that should be fitted. If a
           ds9 file, multiple regions can be used to define the fitted
           region. They do not need to be contiguous.
+
+        :param lines: Emission lines to fit (must be in cm-1 if the
+          cube is in wavenumber. must be in nm otherwise).
 
         :param vel_range: A tuple (vel_min, vel_max) of the range of
           velocities to try.
 
-        :param max_comps: Maximum number of components to detect. The
-          number of detected components can be lower.
+        :param subtract_spectrum: (Optional) Spectrum to subtract, by pixel
+          (numpy.ndarray or orb.fft.Spectrum instance). Can also be a function
+          f(x,y) (default None).
 
-        :param threshold: Detection threshold as a factor of the std
-          of the calculated score.
+        :param binning: (Optional) Binning of the spectra (default 3).
 
+        :param precision: (Optional) Number of tested velocities by channel
+          (default 10).
+
+        :param max_comps: (Optional) Maximum number of components to detect. The
+          number of detected components can be lower (default 1).
+
+        :param threshold: (Optional) Detection threshold as a factor of the std
+          of the calculated score. It is multiplied by 2 if prod is True (default 1).
+
+        :param clean: (Optional) If True, when two components are closer than the
+          resolution only the one with the highest score is kept (default False).
+
+        :param prod: (Optional) If True the score of a velocity is the geometric mean
+          of the scores of the lines, so that all the lines must be present. If
+          False it is their mean (default True).
+
+        :return: An array of shape (binned dimx, binned dimy, (number of lines + 2)
+          * max_comps) which contains the velocities of the components, then their
+          scores, then the flux of each line of the first component, of the second
+          one etc. NaN stands for a component which is not detected.
+
+        .. note:: The maps are also written to the disk, unbinned (each value is
+          repeated), in a folder named Estimated_[binning]x[binning]. The velocity
+          maps can be used as an input of
+          :py:meth:`~SpectralCube.fit_lines_in_region_from_estimate`.
+
+        .. seealso:: :py:func:`orb.utils.fit.estimate_velocity_prepared`,
+          :py:func:`orb.utils.fit.estimate_flux`
         """
         def estimate_parameters_in_pixel(spectrum, axis, combs, vels,
                                          precision, filter_range_pix, lines_cm1,
                                          oversampling_ratio,
                                          subtract_spectrum, max_comps, threshold, binning, prod, clean,
                                          flambda, mapped_kwargs):
+            """Estimate the parameters of one spectrum. Return a vector: velocities,
+            scores and fluxes of all the components.
+            """
         
             warnings.simplefilter('ignore', RuntimeWarning)
             out = np.full((len(lines_cm1) + 2) * max_comps, np.nan, dtype=float)
