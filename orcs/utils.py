@@ -119,8 +119,6 @@ def fit_velocity_error_model(x, y, vel, vel_err, nm_laser,
 
     # create weights map
     w = 1./(vel_err)
-    #w /= np.nanmax(w)
-    #w[np.isnan(w)] = 1e-35
     x = x[~np.isnan(w)]
     y = y[~np.isnan(w)]
     vel = vel[~np.isnan(w)]
@@ -164,18 +162,6 @@ def fit_velocity_error_model(x, y, vel, vel_err, nm_laser,
         return_model_fit=True)
 
 
-    ######################
-    ## orb.utils.io.write_fits('orig_fit_map.fits', orig_fit_map,
-    ## overwrite=True)
-    ## orb.utils.io.write_fits('orig_model.fits', orig_model, overwrite=True)
-    ## orb.utils.io.write_fits('orig_params.fits', orig_params,
-    ## overwrite=True)
-    ## orig_fit_map = orb.utils.io.read_fits('orig_fit_map.fits')
-    ## orig_model = orb.utils.io.read_fits('orig_model.fits')
-    ## orig_params = orb.utils.io.read_fits('orig_params.fits')
-    #################
-
-
     orig_fit_map_bin = orb.utils.image.nanbin_image(orig_fit_map, binning)
     orig_model_bin = orb.utils.image.nanbin_image(orig_model, binning)
     wf = orig_fit_map - orig_model
@@ -186,9 +172,6 @@ def fit_velocity_error_model(x, y, vel, vel_err, nm_laser,
 
 
     # calib laser map fit
-    #p_var = orig_params[:-1]
-    #p_fix = [new_nm_laser]
-    #p_ind = np.array([0,0,0,0,0,0,1])
     p_var = orig_params[:-1]
 
     p_fix = []

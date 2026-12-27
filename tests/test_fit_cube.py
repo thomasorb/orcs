@@ -46,7 +46,8 @@ def test_spectrum_fit_sinc(cube, lines, truth, check_fit):
     fit = spectrum.fit(lines, **SINC)
     check_fit(fit)
     # same velocity for all the lines, compatible with the injected one
-    assert np.all(fit['velocity'] == fit['velocity'][0])
+    np.testing.assert_allclose(
+        fit['velocity'], fit['velocity'][0], rtol=1e-10)
     assert abs(fit['velocity'][0] - truth['vel'][12, 10]) < 2.
 
 
