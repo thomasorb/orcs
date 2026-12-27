@@ -58,6 +58,10 @@ import orb.utils.io
 
 from . import utils
 
+POLLING_TIME = 2e-3
+"""Time to wait before checking again for finished jobs (in s). Without it
+the main process would use a whole cpu while it waits for the workers."""
+
 
 #################################################
 #### CLASS DataFiles ############################
@@ -424,6 +428,8 @@ class SpectralCube(orb.cube.SpectralCube):
                     logging.debug('job time (whole loop): {} s'.format(time.time() - stime))
                 else:
                     unfinished_jobs.append(jobs[i])
+            if len(unfinished_jobs) == len(jobs):
+                time.sleep(POLLING_TIME)
             jobs = unfinished_jobs
 
 
@@ -826,11 +832,14 @@ class SpectralCube(orb.cube.SpectralCube):
                         logging.info(orb.utils.parallel.get_stats_str(job_server))
                 else:
                     unfinished_jobs.append(jobs[i])
+            if len(unfinished_jobs) == len(jobs):
+                time.sleep(POLLING_TIME)
             jobs = unfinished_jobs
 
         progress.end()
 
-        orb.utils.parallel.close_pp_server(job_server)
+        # after a timeout some jobs may still be running
+        orb.utils.parallel.close_pp_server(job_server, terminate=timeout is not None)
         
         return out
 

@@ -491,7 +491,7 @@ class SpectralCube(orcs.core.SpectralCube):
                 ifit = spectrum.prepared_fit(
                     inputparams, max_iter=max_iter,
                     force_positive_flux=force_positive_flux,
-                    **mapped_kwargs)
+                    nogvar=True, **mapped_kwargs)
                 
             except Exception as e:
                 if debug:
@@ -502,8 +502,8 @@ class SpectralCube(orcs.core.SpectralCube):
                 if debug:
                     logging.debug('pure fit time: {} s'.format(ifit['fit_time']))
                     logging.debug('fit function time: {} s'.format(time.time() - stime))
-                    logging.debug('velocity: {}'.format(ifit['velocity_gvar']))
-                    logging.debug('broadening: {}'.format(ifit['broadening_gvar']))
+                    logging.debug('velocity: {}'.format(gvar.gvar(ifit['velocity'], ifit['velocity_err'])))
+                    logging.debug('broadening: {}'.format(gvar.gvar(ifit['broadening'], ifit['broadening_err'])))
 
                 outdict = {
                     'height': ifit['lines_params'][:,0],
