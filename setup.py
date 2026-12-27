@@ -1,4 +1,4 @@
-from setuptools import setup, Extension, find_namespace_packages
+from setuptools import setup, find_namespace_packages
 import io
 import codecs
 import os
@@ -31,15 +31,14 @@ setup(
     package_dir={"": "."},
     include_package_data=True,
     package_data={
-        '':['LICENSE.txt', '*.rst', '*.txt', 'docs/*', '*.pyx'],
-        'orcs':['data/*', '*.pyx']},
+        '':['LICENSE.txt', '*.rst', '*.txt', 'docs/*'],
+        'orcs':['data/*']},
     exclude_package_data={
-        '': ['*~', '*.so', '*.pyc'],
-        'orcs':['*~', '*.so', '*.pyc', '*.c']},
+        '': ['*~', '*.pyc'],
+        'orcs':['*~', '*.pyc']},
     platforms='any',
     classifiers = [
         'Programming Language :: Python',
-        'Programming Language :: Cython',
         'Development Status :: 4 - Beta',
         'Natural Language :: English',
         'License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)',

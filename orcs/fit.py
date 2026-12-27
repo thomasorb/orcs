@@ -114,12 +114,6 @@ class SpectralCube(orcs.core.SpectralCube):
         def _fit_lines(spectrum_bundle, inputparams, kwargs,
                        max_iter, debug):
             import orb.fft
-            #_fit = utils.fit_lines_in_spectrum(
-            #    params, inputparams, fit_tol,
-            #    spectrum, theta_orig,
-            #    snr_guess=snr_guess, max_iter=max_iter, debug=debug)
-            #if _fit != []: return _fit.convert()
-            #else: return _fit
             spectrum = orb.fft.RealSpectrum(spectrum_bundle)
             fit = spectrum.prepared_fit(inputparams, max_iter=max_iter, **kwargs)
             return fit
@@ -211,8 +205,10 @@ class SpectralCube(orcs.core.SpectralCube):
             if plot and ifit != []:
 
                 import pylab as pl
+                axis = ispectrum.axis.data
+                ispectrum_data = ispectrum.data.real
                 ax1 = pl.subplot(211)
-                ax1.plot(axis, ispectrum, c= '0.3',
+                ax1.plot(axis, ispectrum_data, c= '0.3',
                          ls='--', lw=1.5,
                          label='orig spectrum')
 
@@ -229,7 +225,7 @@ class SpectralCube(orcs.core.SpectralCube):
                 ax1.grid()
                 ax1.legend()
                 ax2 = pl.subplot(212, sharex=ax1)
-                ax2.plot(axis, ispectrum - fitted_vector, c= 'red',
+                ax2.plot(axis, ispectrum_data - fitted_vector, c= 'red',
                          ls='-', lw=1.5, label='residual')
                 ax2.grid()
                 ax2.legend()
@@ -584,7 +580,7 @@ class SpectralCube(orcs.core.SpectralCube):
                         if _bin[0] == _bin[1]:
                             if self.debug:
                                 logging.debug('parameter map binned {}x{}'.format(_bin[0], _bin[1]))
-                            ivmap = orb.cutils.unbin_image(ivmap, self.dimx, self.dimy)
+                            ivmap = orb.utils.image.unbin_image(ivmap, self.dimx, self.dimy)
                         else:
                             if self.debug:
                                 logging.debug('parameter map not binned. Interpolating {} map from {} to ({}, {})'.format(key, ivmap.shape, self.dimx, self.dimy))
@@ -596,12 +592,6 @@ class SpectralCube(orcs.core.SpectralCube):
                     # mapped parameters to be used at fitting.
                     kwargs[rkey] = np.nanmedian(ivmap) 
                     
-                    # if self.debug:
-                    #     logging.debug('final {} map median: {}'.format(rkey, kwargs[rkey]))
-                    # if np.any(np.isnan(ivmap)) or np.any(np.isinf(ivmap)):
-                    #     logging.warning('nans and infs in passed map {} will be replaced by the median of the map'.format(key))
-                    # ivmap[np.isnan(ivmap)] = kwargs[rkey]
-                    # ivmap[np.isinf(ivmap)] = kwargs[rkey]
                     mapped_kwargs[rkey + '_{}'.format(i)] = ivmap
 
 

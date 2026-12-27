@@ -55,7 +55,6 @@ from . import utils
 import orb.utils.spectrum
 import orb.utils.image
 import orb.utils.stats
-import orb.utils.filters
 import orb.utils.misc
 import orb.utils.io
 
@@ -429,7 +428,7 @@ class SpectralCube(fit.SpectralCube):
             BACK_COEFF = 9 # must be odd
             
             if not fast:
-                _res = orb.cutils.filter_background(_frame, BOX_SIZE, BACK_COEFF)
+                _res = orb.utils.image.subtract_local_background(_frame, BOX_SIZE, BACK_COEFF)
             else:
                 
                 kernel_box = np.ones((BOX_SIZE, BOX_SIZE), dtype=float)
@@ -507,7 +506,7 @@ class SpectralCube(fit.SpectralCube):
                     filter_frame,
                     args=(dat_cube[:,:,iframe + ijob], fast),
                     modules=("import logging",
-                             "import orb.cutils",
+                             "import orb.utils.image",
                              "import numpy as np",
                              "import scipy.signal")))
                         for ijob in range(ncpus)]
@@ -542,45 +541,6 @@ class SpectralCube(fit.SpectralCube):
           the same run as the science cube.
         """
         raise NotImplementedError('outdated...')
-        deep_frame = self.get_deep_frame()
-        if deep_frame is None:
-            raise Exception('No deep frame is attached to the cube. Please run the last step of the reduction process again.')
-
-        sip = None
-        compute_distortion = True
-        if distortion_map_path is not None:
-            dist_map_hdu = orb.utils.io.read_fits(distortion_map_path, return_hdu_only=True)
-            hdr = dist_map_hdu.header
-            sip = pywcs.WCS(hdr, naxis=2, relax=True)
-            # distortion are already defined and must not be recomputed
-            compute_distortion = False
-
-        astro = Astrometry(
-            deep_frame,
-            target_radec=(self.params.target_ra,
-                          self.params.target_dec),
-            target_xy=(self.params.target_x,
-                       self.params.target_y),
-            wcs_rotation=self.params.wcs_rotation,
-            sip=sip,
-            instrument=self.instrument)
-
-        wcs, dxmap, dymap = astro.register(
-            compute_distortion = compute_distortion,
-            return_error_maps=True)
-
-        newhdr = wcs.to_header(relax=True)
-        newhdr['CD1_1'] = wcs.wcs.cd[0,0]
-        newhdr['CD1_2'] = wcs.wcs.cd[0,1]
-        newhdr['CD2_1'] = wcs.wcs.cd[1,0]
-        newhdr['CD2_2'] = wcs.wcs.cd[1,1]
-
-        orb.utils.io.write_fits(self._get_deep_frame_wcs_path(), deep_frame,
-                        fits_header=newhdr, overwrite=True)
-        orb.utils.io.write_fits(self._get_dxmap_path(), dxmap,
-                        fits_header=newhdr, overwrite=True)
-        orb.utils.io.write_fits(self._get_dymap_path(), dymap,
-                        fits_header=newhdr, overwrite=True)
 
 
     def get_emission_map(self, region, binning=1, subtract_spectrum=None):

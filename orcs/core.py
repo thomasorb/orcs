@@ -132,31 +132,6 @@ class SpectralCube(orb.cube.SpectralCube):
           the cube size on disk.
         """
         raise NotImplementedError()
-        # wcs = self.get_wcs()
-        # # removes automatically sip distortion
-        # new_wcs = pywcs.WCS(self.get_wcs().to_header())
-        # X, Y = np.mgrid[:2048,:2064]
-        # XYp = wcs.all_world2pix(
-        #     new_wcs.all_pix2world(
-        #         np.array([X.flatten(),Y.flatten()]).T,0), 0)
-        # Xp, Yp = XYp.T
-
-        # reprojected_cube = np.empty((self.dimx, self.dimy, self.dimz),
-        #                             dtype=np.float32)
-        # progress = orb.core.ProgressBar(self.dimz)
-        # for i in range(self.dimz):
-        #     progress.update(i)
-        #     idat = self.get_data_frame(i, silent=True)
-        #     idatf = scipy.interpolate.RectBivariateSpline(
-        #         np.arange(idat.shape[0]),
-        #         np.arange(idat.shape[1]),
-        #         idat, kx=1, ky=1, s=0)
-        #     reprojected_cube[:,:,i] = idatf.ev(
-        #         Xp.reshape(*idat.shape),
-        #         Yp.reshape(*idat.shape))
-        # progress.end()
-        # orb.utils.io.write_fits(self._get_reprojected_cube_path(), reprojected_cube,
-        #                 overwrite=True)
 
     def get_flux_uncertainty(self):
         """Return the uncertainty on the flux (1 sigma) of the spectrum in a
@@ -544,13 +519,9 @@ class SpectralCube(orb.cube.SpectralCube):
                 ikwargs = dict()
                 for ikey in range(len(ikwargs_keys)):
                     ikwargs[ikwargs_keys[-(ikey + 1)]] = iargs_list.pop(-1)
-                #for ikey in ikwargs:
-                #    logging.debug('{} {}'.format(ikey, ikwargs[ikey]))
                 iargs_list.append(ikwargs)
                 try:
                     out_row.append(_func(irow_data[i,:], *iargs_list))
-                    #out_row.append(str([type(iarg) for iarg in iargs_list]))
-                    #out_row.append(str(len(mapped)))
                 except Exception as e:
                     out_row.append(traceback.format_exc())
                     logging.warning('Exception occured in process_in_row at function call level: {}'.format(e))
@@ -940,7 +911,6 @@ class LineMaps(orb.core.Tools):
         base_array =  np.empty((self.dimx, self.dimy, np.size(lines)),
                                dtype=np.float32)
         base_array.fill(np.nan)
-        #self.data = dict()
         # remove old file
         if os.path.exists(self._get_hdf5_path()): os.remove(self._get_hdf5_path())
         
@@ -1081,22 +1051,6 @@ class LineMaps(orb.core.Tools):
         save class as an HDF5 file
         """
         self.data.flush()
-        # outpath = self._get_hdf5_path()
-        
-        # if os.path.exists(outpath):
-        #     os.remove(outpath)
-            
-        # with orb.utils.io.open_hdf5(outpath, 'w') as f:
-
-        #     f.attrs['lines'] = self.lines
-        #     f.attrs['wavenumber'] = self.wavenumber
-        #     f.attrs['binning'] = self.binning
-        #     f.attrs['div_nb'] = self.div_nb
-            
-        #     for ikey in self.data:
-        #         f.create_dataset(ikey, data=self.data[ikey])
-
-        # logging.info('all maps saved as {}'.format(outpath))
         
                 
     def write_maps(self):
