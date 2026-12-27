@@ -96,3 +96,17 @@ python -c 'import orcs.core'
 * Martin, Drissen, Joncas (2015). ORBS, ORCS, OACS, a Software Suite for Data Reduction and Analysis of the Hyperspectral Imagers SITELLE and SpIOMM. PASP
   http://adsabs.harvard.edu/abs/2015ASPC..495..327M
 
+## Tests
+
+The folder `tests` contains a test suite run on small synthetic data built with ORB. The numerical results are checked against reference values stored in `tests/reference`:
+
+```bash
+pip install pytest
+pytest tests                      # check against the reference values
+pytest tests --update-reference   # rewrite the reference values (after a wanted change of the results)
+pytest tests --runslow            # also run the slow tests (source detection)
+python tests/benchmark.py --output bench.json
+python tests/benchmark.py --compare tests/reference/benchmark_master.json bench.json
+```
+
+The reference values fix the behaviour of the code at the time they were written: they detect any change of the results, they are not a proof that the results are correct.

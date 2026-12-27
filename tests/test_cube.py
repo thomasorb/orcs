@@ -54,6 +54,24 @@ def test_calibration_maps(cube, cube_uncal, truth, ref):
     ref.check('uncal_fwhm_map', cube_uncal.get_fwhm_map(), rtol=1e-6)
 
 
+def test_calibration_maps_do_not_depend_on_call_order(cube, truth):
+    """Asking first for the original calibration (theta map, fwhm map)
+    must not change the axis of the spectra extracted afterwards. In
+    the original code the original map was then used in place of the
+    uniform map of a calibrated cube: off-axis velocities were wrong
+    by hundreds of km/s."""
+    cube.get_theta_map()
+    cube.get_fwhm_map()
+    np.testing.assert_allclose(
+        cube.get_calibration_coeff_map(), cube.params.axis_corr, rtol=1e-12)
+    spectrum = cube.get_spectrum(4, 15, 1)
+    np.testing.assert_allclose(spectrum.params.calib_coeff,
+                               cube.params.axis_corr, rtol=1e-12)
+    np.testing.assert_allclose(spectrum.axis.data, cube.get_base_axis().data)
+    fit = spectrum.fit(['Halpha'], fmodel='sinc', pos_def='1', pos_cov=40.)
+    assert abs(fit['velocity'][0] - truth['vel'][4, 15]) < 5.
+
+
 def test_get_axis(cube, cube_uncal, ref):
     axis = cube.get_axis(3, 4)
     assert isinstance(axis, orb.core.Axis)
